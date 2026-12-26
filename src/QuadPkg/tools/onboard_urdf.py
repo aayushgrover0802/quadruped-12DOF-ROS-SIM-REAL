@@ -25,6 +25,51 @@ def parse_vec(attr, default=(0.0, 0.0, 0.0)):
     return np.array([float(v) for v in attr.split()], dtype=float)
 
 
+def rotate_vec_z90(v):
+    """Rotate a 3D vector by +90 deg around Z: (x, y, z) -> (-y, x, z)."""
+    return np.array([-v[1], v[0], v[2]], dtype=float)
+
+
+def rotate_urdf_x_to_y_forward(root, chains):
+    """If HipRoll axis is along X (ROS X-forward), rotate torso frame +90 deg around Z."""
+    axis_el = chains[0][0][0].find("axis")
+    hip_axis = parse_vec(axis_el.attrib.get("xyz") if axis_el is not None else None, (1, 0, 0))
+    if abs(hip_axis[0]) <= 0.9:
+        return  # already Y-forward
+
+    print("      Detected X-forward URDF (HipRoll axis along X); rotating torso frame +90° around Z ...")
+
+    all_links = {el.attrib["name"] for el in root.findall("link")}
+    all_children = {j.find("child").attrib["link"] for j in root.findall("joint")}
+    roots = [l for l in all_links if l not in all_children]
+    base_links = {roots[0]} if roots else set()
+
+    for chain, _ in chains:
+        j0 = chain[0]
+        orig = j0.find("origin")
+        if orig is None:
+            orig = ET.SubElement(j0, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
+        xyz = rotate_vec_z90(parse_vec(orig.attrib.get("xyz")))
+        orig.attrib["xyz"] = f"{xyz[0]:.6f} {xyz[1]:.6f} {xyz[2]:.6f}"
+        rpy = parse_vec(orig.attrib.get("rpy"))
+        rpy[2] += np.pi / 2.0
+        orig.attrib["rpy"] = f"{rpy[0]:.6f} {rpy[1]:.6f} {rpy[2]:.6f}"
+
+    for link in root.findall("link"):
+        if link.attrib["name"] not in base_links:
+            continue
+        for tag in ("visual", "collision", "inertial"):
+            for el in link.findall(tag):
+                orig = el.find("origin")
+                if orig is None:
+                    orig = ET.SubElement(el, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
+                xyz = rotate_vec_z90(parse_vec(orig.attrib.get("xyz")))
+                orig.attrib["xyz"] = f"{xyz[0]:.6f} {xyz[1]:.6f} {xyz[2]:.6f}"
+                rpy = parse_vec(orig.attrib.get("rpy"))
+                rpy[2] += np.pi / 2.0
+                orig.attrib["rpy"] = f"{rpy[0]:.6f} {rpy[1]:.6f} {rpy[2]:.6f}"
+
+
 def find_mesh_dir(urdf_dir):
     """Find a meshes/ (or *_meshes/) directory sitting next to the URDF."""
     candidates = []
@@ -34,7 +79,6 @@ def find_mesh_dir(urdf_dir):
             candidates.append(full)
     if not candidates:
         return None
-    # Prefer exact "meshes" if present, otherwise first "*_meshes"
     for c in candidates:
         if os.path.basename(c).lower() == "meshes":
             return c
@@ -77,13 +121,11 @@ def find_leg_chains(root):
         joints_by_parent[p].append(j)
         all_children.add(c)
 
-    # Root link (usually base_link) has no parent joint
     roots = [l for l in all_links if l not in all_children]
     if not roots:
         raise RuntimeError("Could not find root link in URDF.")
     base_link = roots[0]
 
-    # Collect all revolute chains starting from links reachable from base_link via fixed joints
     start_links = [base_link]
     stack = [base_link]
     while stack:
@@ -99,7 +141,6 @@ def find_leg_chains(root):
         for j1 in joints_by_parent[sl]:
             if j1.attrib.get("type") not in ("revolute", "continuous"):
                 continue
-            # Follow revolute joints down this leg
             chain = [j1]
             cur = j1.find("child").attrib["link"]
             while True:
@@ -112,7 +153,6 @@ def find_leg_chains(root):
                 chain.append(revs[0])
                 cur = revs[0].find("child").attrib["link"]
             if len(chain) == 3:
-                # Find the foot link (follow any trailing fixed joint if present)
                 foot_link = cur
                 for jf in joints_by_parent[cur]:
                     if jf.attrib.get("type") == "fixed":
@@ -133,9 +173,8 @@ def classify_corners(chains):
         xyz = parse_vec(origin.attrib.get("xyz") if origin is not None else None)
         hip_positions.append((xyz, chain, foot_link))
 
-    # Sort by Y (front = higher Y, back = lower Y)
     hip_positions.sort(key=lambda item: item[0][1], reverse=True)
-    front = sorted(hip_positions[:2], key=lambda item: item[0][0])  # left = lower X
+    front = sorted(hip_positions[:2], key=lambda item: item[0][0])
     back = sorted(hip_positions[2:], key=lambda item: item[0][0])
 
     return {
@@ -153,6 +192,7 @@ def normalize_urdf(src_urdf, tmp_urdf):
     fix_mesh_paths(root, src_urdf)
 
     chains, _ = find_leg_chains(root)
+    rotate_urdf_x_to_y_forward(root, chains)
     mapped = classify_corners(chains)
 
     role_names = ["HipRoll", "ThighP", "KneeP"]
@@ -160,7 +200,6 @@ def normalize_urdf(src_urdf, tmp_urdf):
     missing_feet = []
 
     for corner, (chain, foot_link) in mapped.items():
-        # Rename joints and ensure safe limits for re-zeroing
         for idx, j in enumerate(chain):
             new_jname = f"{corner}_{role_names[idx]}"
             j.attrib["name"] = new_jname
@@ -176,7 +215,6 @@ def normalize_urdf(src_urdf, tmp_urdf):
                     lim.attrib["lower"] = "-3.0"
                     lim.attrib["upper"] = "3.0"
 
-        # Sum true physical distances along the leg: (Thigh -> Knee) + (Knee -> Foot)
         knee_origin = chain[2].find("origin")
         if knee_origin is not None:
             total_leg_len += np.linalg.norm(parse_vec(knee_origin.attrib.get("xyz")))
@@ -195,7 +233,6 @@ def normalize_urdf(src_urdf, tmp_urdf):
             missing_feet.append(f"{corner} (calf link: '{knee_child}')")
             continue
 
-        # Rename the foot link (and update any joint references to it)
         new_foot_name = f"{corner}_Foot"
         if foot_link != new_foot_name:
             for l in root.findall("link"):
@@ -218,7 +255,6 @@ def normalize_urdf(src_urdf, tmp_urdf):
         )
         sys.exit(1)
 
-    # Average leg length across the 4 legs
     avg_leg_len = total_leg_len / 4.0
     tree.write(tmp_urdf, encoding="utf-8", xml_declaration=True)
     return avg_leg_len

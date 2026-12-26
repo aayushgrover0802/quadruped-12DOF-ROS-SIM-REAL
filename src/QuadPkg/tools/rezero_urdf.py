@@ -37,8 +37,8 @@ ALWAYS feed it the CAD-zero file, never its own output (it would shift twice).
 import argparse
 import math
 import os
-import re
 import sys
+import xml.etree.ElementTree as ET
 
 import numpy as np
 
@@ -71,44 +71,48 @@ def standing_angles(urdf_path, stand_height, y_shift=0.0):
 
 def rezero(src, dst, stand_height, y_shift=0.0):
     kin, q0 = standing_angles(src, stand_height, y_shift)
-    text = open(src, encoding="utf-8").read()
+    tree = ET.parse(src)
+    root = tree.getroot()
+
+    joints_by_name = {j.attrib.get("name"): j for j in root.findall("joint")}
 
     for jname, q in q0.items():
         if abs(q) < 1e-12:
             continue
-        joint = kin.model.joints[jname]
-        block_re = re.compile(r'<joint\s+name="%s".*?</joint>' % re.escape(jname), re.S)
-        m = block_re.search(text)
-        if m is None:
+        j_el = joints_by_name.get(jname)
+        if j_el is None:
             raise RuntimeError(f"joint {jname} not found in {src}")
-        block = m.group(0)
+        joint = kin.model.joints[jname]
 
         # 1) rotate the joint origin by q0 about the joint axis
-        om = re.search(r'(<origin\s+xyz="[^"]*"\s+rpy=")([^"]*)(")', block)
-        rpy = [float(v) for v in om.group(2).split()]
+        origin_el = j_el.find("origin")
+        if origin_el is None:
+            origin_el = ET.SubElement(j_el, "origin", {"xyz": "0 0 0", "rpy": "0 0 0"})
+        rpy_attr = origin_el.attrib.get("rpy", "0 0 0")
+        rpy = [float(v) for v in rpy_attr.split()]
         R_new = _rpy_to_matrix(*rpy) @ _axis_angle_matrix(joint["axis"], q)
-        new_rpy = " ".join(f"{v:.8g}" for v in matrix_to_rpy(R_new))
-        block = block[:om.start(2)] + new_rpy + block[om.end(2):]
+        origin_el.attrib["rpy"] = " ".join(f"{v:.8g}" for v in matrix_to_rpy(R_new))
 
         # 2) shift the limits so the physical range stays the same
-        def shift(attr, blk):
-            lm = re.search(r'(%s=")([^"]*)(")' % attr, blk)
-            val = float(lm.group(2)) - q
-            return blk[:lm.start(2)] + f"{val:.6g}" + blk[lm.end(2):]
-        block = shift("lower", block)
-        block = shift("upper", block)
-        text = text[:m.start()] + block + text[m.end():]
+        lim_el = j_el.find("limit")
+        if lim_el is not None:
+            if "lower" in lim_el.attrib:
+                lim_el.attrib["lower"] = f"{float(lim_el.attrib['lower']) - q:.6g}"
+            if "upper" in lim_el.attrib:
+                lim_el.attrib["upper"] = f"{float(lim_el.attrib['upper']) - q:.6g}"
 
-    note = ["  <!-- RE-ZEROED by tools/rezero_urdf.py: all joints = 0 is now the STANDING pose",
-            f"       (body {stand_height} m above the feet, feet shifted {y_shift * 1000:+.1f} mm in Y to sit",
-            f"       under the COM). Source: {os.path.basename(src)}.",
-            "       Standing angles in the OLD (CAD) zero that became the new 0 [rad]:"]
+    # Insert documentation comment right inside <robot>
+    note = [
+        " RE-ZEROED by tools/rezero_urdf.py: all joints = 0 is now the STANDING pose",
+        f" (body {stand_height} m above the feet, feet shifted {y_shift * 1000:+.1f} mm in Y to sit",
+        f" under the COM). Source: {os.path.basename(src)}.",
+        " Standing angles in the OLD (CAD) zero that became the new 0 [rad]:",
+    ]
     for jname, q in q0.items():
-        note.append(f"         {jname:12s} {q:+.6f}")
-    note.append("  -->")
-    text = re.sub(r'(<robot\s+name="[^"]*">)', lambda mm: mm.group(1) + "\n" + "\n".join(note), text, count=1)
-    with open(dst, "w", encoding="utf-8") as f:
-        f.write(text)
+        note.append(f"   {jname:12s} {q:+.6f}")
+    root.insert(0, ET.Comment("\n" + "\n".join(note) + "\n"))
+
+    tree.write(dst, encoding="utf-8", xml_declaration=True)
     return q0
 
 

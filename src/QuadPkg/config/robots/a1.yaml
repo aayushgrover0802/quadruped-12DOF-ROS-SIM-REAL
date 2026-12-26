@@ -1,0 +1,29 @@
+quad_controller:
+  ros__parameters:
+    rate_hz: 50.0
+    cmd_timeout: 0.5
+    startup_wait: 3.0
+
+    # auto-generated body pose
+    stand_height: 0.260
+    sit_height: 0.169
+    stance_x_extra: 0.0
+    height_transition_time: 2.5
+    startup_time: 3.0
+    start_mode: "stand"
+
+    # trot
+    gait_period: 1.0
+    duty_factor: 0.65
+    step_height: 0.025
+    max_step_length: 0.06
+
+    # limits
+    max_vx: 0.10
+    max_vy: 0.04
+    max_wz: 0.30
+    max_lin_accel: 0.3
+    max_ang_accel: 1.5
+    cmd_deadband: 0.02
+
+    knee_lead: 0.0
