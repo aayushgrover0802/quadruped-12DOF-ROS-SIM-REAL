@@ -13,6 +13,9 @@ Commands
   step JOINT DEG        jump ONE joint by DEG at once, time how fast the servo gets there
                         [--speed N --acc N to test the servo's speed/acceleration registers]
   calib [--write FILE]  robot held in the standing pose -> measure offset_ticks
+  ik_stand [opts]       FK/IK auto-stand: reads where feet are, solves IK to place feet
+                        at exact target height (-0.155 m default), glides servos there,
+                        and optionally writes software or hardware zeroes!
   middle ID|all         make the CURRENT position the servo's new middle (2048),
                         same as the web app button (stored inside the servo)
   setid OLD NEW         change a servo's ID (stored inside the servo)
@@ -34,6 +37,7 @@ import numpy as np
 from QuadPkg.hardware import protocol as P
 from QuadPkg.hardware.esp32_link import Esp32Link
 from QuadPkg.hardware.servo_map import ServoMap, load_hardware_yaml
+from QuadPkg.kinematics.leg_kinematics import QuadKinematics
 
 MOTION_HINT = {
     "HipRoll": "foot swings toward the robot's RIGHT side (same for all four legs)",
@@ -242,6 +246,88 @@ class Tool:
         else:
             print("(not saved -- add  --write ~/<your_ws>/src/QuadPkg/config/hardware.yaml  to save)")
 
+    def cmd_ik_stand(self, a):
+        """Use FK to find foot positions, IK to shift feet to target height, glide there, and zero."""
+        urdf_path = a.urdf
+        if not urdf_path or not os.path.exists(urdf_path):
+            # Try installed share or local package path
+            try:
+                from ament_index_python.packages import get_package_share_directory
+                cand = os.path.join(get_package_share_directory("QuadPkg"), "urdf", "QuadURDFcad4_0.urdf")
+            except Exception:
+                cand = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "urdf", "QuadURDFcad4_0.urdf"))
+            urdf_path = cand if os.path.exists(cand) else urdf_path
+
+        if not urdf_path or not os.path.exists(urdf_path):
+            sys.exit(f"URDF file not found: {urdf_path}. Specify with --urdf <path>")
+
+        print(f"Loading kinematics from: {urdf_path}")
+        kin = QuadKinematics(urdf_path)
+
+        self.configure()
+        ticks, _ = self.state(10)
+        start_q = self.map.ticks_to_joint(ticks)
+
+        print("\n--- Current Foot Positions (Forward Kinematics) ---")
+        for name, leg in kin.legs.items():
+            leg_q = [start_q[self.map.index(j)] for j in leg.joint_names]
+            p = leg.fk(leg_q)
+            print(f"  {name}: X = {p[0]:+.4f} m, Y = {p[1]:+.4f} m, Z = {p[2]:+.4f} m ({p[2]*1000:+.1f} mm)")
+
+        # Target foot positions: neutral X and Y under COM, desired Z height
+        target_height = abs(float(a.height))
+        targets = {}
+        for name, leg in kin.legs.items():
+            targets[name] = np.array([leg.neutral_foot[0], leg.neutral_foot[1], -target_height])
+
+        solved_angles, bad = kin.solve(targets)
+        if bad:
+            sys.exit(f"Target height {target_height:.3f} m is unreachable for legs: {bad}")
+
+        target_q = np.array([solved_angles[j] for j in self.map.order])
+        print(f"\nTarget height: -{target_height:.4f} m (-{target_height*1000:.1f} mm)")
+        print(f"Gliding smoothly to target posture over {a.duration:.1f} s... Support the robot!")
+
+        self.link.torque(True)
+        self.glide(start_q, target_q, float(a.duration))
+        time.sleep(0.5)
+
+        # Read actual final tick positions
+        final_ticks, _ = self.state(10)
+        print("\n--- Reached Standing Pose ---")
+        for j, t in zip(self.map.order, final_ticks):
+            print(f"  {j:12s}: {t:4d} ticks")
+
+        # 1. Update software zero (offset_ticks in hardware.yaml)
+        if a.write_config:
+            # Software zero means at this target posture, joint angle is defined as 0 rad
+            # ticks = 2048 + offset_ticks  => offset_ticks = ticks - 2048
+            target_file = a.write_config if isinstance(a.write_config, str) and not a.write_config.lower() in ("true", "1") else self.cfg_path
+            new_offsets = [int(round(t - P.CENTER_TICK)) for t in final_ticks]
+            line = "offset_ticks: [" + ",  ".join(", ".join(str(o) for o in new_offsets[k:k + 3])
+                                                  for k in range(0, len(new_offsets), 3)) + "]"
+            text = open(target_file, encoding="utf-8").read()
+            new, n = re.subn(r"offset_ticks:\s*\[[^\]]*\]", line, text)
+            if n != 1:
+                sys.exit(f"could not replace `offset_ticks: [...]` in {target_file}")
+            open(target_file, "w", encoding="utf-8").write(new)
+            print(f"\n[Software Zero Saved] Written to {target_file}")
+            print(f"  {line}")
+            print("Remember to run:  colcon build --packages-select QuadPkg")
+
+        # 2. Update hardware zero (burn 2048 to ST3215 EEPROM)
+        if a.set_hardware_middle:
+            print("\n[Hardware Zero] Burning current positions as middle (2048) in servo EEPROMs...")
+            for sid in self.map.ids:
+                ok = self.link.reg_write(sid, P.REG_TORQUE_ENABLE, [128])
+                print(f"  Servo ID {sid:2d}: {'SUCCESS' if ok else 'NO REPLY'}")
+            print("Servos EEPROM updated. You can set all offset_ticks to 0 in hardware.yaml.")
+
+        if not a.write_config and not a.set_hardware_middle:
+            print("\nNote: Neither --write-config nor --set-hardware-middle was passed.")
+            print("To save this as your software zero:")
+            print(f"  ros2 run QuadPkg servo_tool ik_stand --height {target_height} --write-config {self.cfg_path}")
+
     def cmd_middle(self, a):
         ids = self.map.ids if a.target == "all" else [int(a.target)]
         print(f"This makes the CURRENT position of servo(s) {ids} their new middle (2048).")
@@ -286,6 +372,14 @@ def main(argv=None):
     st.add_argument("--acc", type=int, default=0, help="acceleration register (0 = max)")
     c = sub.add_parser("calib")
     c.add_argument("--write", default=None)
+    ik = sub.add_parser("ik_stand", help="FK/IK stand to target height and zero")
+    ik.add_argument("--height", type=float, default=0.155, help="target stand height in meters (default: 0.155)")
+    ik.add_argument("--duration", type=float, default=3.0, help="glide duration in seconds (default: 3.0)")
+    ik.add_argument("--urdf", default=None, help="path to QuadURDFcad4_0.urdf")
+    ik.add_argument("--write-config", nargs="?", const=True, default=None,
+                    help="save new offset_ticks into hardware.yaml (optional: specify path)")
+    ik.add_argument("--set-hardware-middle", action="store_true",
+                    help="burn position to ST3215 EEPROM as tick 2048")
     m = sub.add_parser("middle")
     m.add_argument("target")
     s = sub.add_parser("setid")

@@ -35,7 +35,7 @@ class QuadControllerNode(Node):
 
         # ---------- parameters (all overridable from config/quad_params.yaml) ----------
         share = get_package_share_directory("QuadPkg")
-        self.declare_parameter("urdf_path", os.path.join(share, "urdf", "QuadURDFcad4_0.urdf"))
+        self.declare_parameter("urdf_path", os.path.join(share, "urdf", "go2_rezero.urdf"))
         # extra mass on the body (battery, Jetson, lidar...). "" = bare robot.
         self.declare_parameter("payload_file", os.path.join(share, "config", "payload.yaml"))
         self.declare_parameter("rate_hz", 50.0)

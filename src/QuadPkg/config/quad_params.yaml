@@ -10,8 +10,8 @@ quad_controller:
     startup_wait: 3.0          # max wait for the first /joint_states
 
     # body pose
-    stand_height: 0.155        # = URDF zero pose: all servos at calibrated 2048
-    sit_height: 0.05           # lowest height with only the feet touching the ground (+3 cm margin)
+    stand_height: 0.28         # = go2_rezero.urdf zero pose
+    sit_height: 0.18           # safe Go2 crouch height
     stance_x_extra: 0.0        # + = feet further out sideways (wider, more stable), - = narrower [m]
     height_transition_time: 2.5   # knee peak 0.6 rad/s = ~25% of loaded servo speed
     startup_time: 3.0

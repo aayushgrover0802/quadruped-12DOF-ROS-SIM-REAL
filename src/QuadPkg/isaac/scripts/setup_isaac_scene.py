@@ -2,7 +2,7 @@
 setup_isaac_scene.py -- run ONCE inside Isaac Sim to fix the scene, then save.
 
 HOW TO RUN
-  1. Open isaac/scenes/NewQuad.usd in Isaac Sim (do NOT press Play yet).
+  1. Open isaac/scenes/NewQuad_fixed.usd in Isaac Sim (do NOT press Play yet).
   2. Window -> Script Editor -> File -> Open -> this file -> Run (Ctrl+Enter).
   3. Read the printed report, then File -> Save (Ctrl+S).
 
@@ -23,11 +23,21 @@ If your motors' rated torque is known, change MAX_TORQUE below to match it.
 """
 import omni.graph.core as og
 import omni.usd
-from pxr import Gf, PhysxSchema, Sdf, UsdPhysics, UsdShade
+from pxr import Gf, PhysxSchema, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 ROBOT = "/World/QuadURDFcad4_0"
 ARTICULATION_ROOT = ROBOT + "/base_link"
 GRAPH = "/World/ActionGraph"
+
+# Neutral foot-link origins from the current re-zeroed QuadURDFcad4_0.urdf.
+# A saved USD outside this tolerance was imported from a different robot model.
+EXPECTED_NEUTRAL_FEET = {
+    "FL": Gf.Vec3d(-0.133049, 0.112748, -0.155),
+    "FR": Gf.Vec3d(0.133451, 0.112592, -0.155),
+    "BL": Gf.Vec3d(-0.133052, -0.111583, -0.155),
+    "BR": Gf.Vec3d(0.133452, -0.111696, -0.155),
+}
+MODEL_FRAME_TOLERANCE = 0.005
 
 KP_NM_PER_RAD = 40.0
 KD_NM_S_PER_RAD = 0.8
@@ -38,6 +48,45 @@ DEG = 3.141592653589793 / 180.0   # USD angular drives use DEGREES: (Nm/rad) * (
 
 stage = omni.usd.get_context().get_stage()
 report = []
+
+# ---------------------------------------------------------------- 0. robot model alignment
+base = stage.GetPrimAtPath(ARTICULATION_ROOT)
+if not base.IsValid():
+    report.append(f"ERROR: robot base prim not found at {ARTICULATION_ROOT}")
+else:
+    cache = UsdGeom.XformCache(Usd.TimeCode.Default())
+    world_from_base = cache.GetLocalToWorldTransform(base)
+    base_from_world = world_from_base.GetInverse()
+    model_mismatch = False
+    for leg, expected in EXPECTED_NEUTRAL_FEET.items():
+        candidates = [
+            prim for prim in stage.Traverse()
+            if prim.GetName() == f"{leg}_Foot"
+            and str(prim.GetPath()).startswith(ROBOT + "/")
+        ]
+        if not candidates:
+            report.append(f"ERROR: {leg}_Foot link not found under {ROBOT}")
+            model_mismatch = True
+            continue
+        foot = candidates[0]
+        world_position = cache.GetLocalToWorldTransform(foot).Transform(Gf.Vec3d(0, 0, 0))
+        actual = base_from_world.Transform(world_position)
+        error = Gf.Vec3d(*(actual[i] - expected[i] for i in range(3)))
+        report.append(
+            f"{leg}_Foot neutral frame: actual ({actual[0] * 1000:+.1f}, "
+            f"{actual[1] * 1000:+.1f}, {actual[2] * 1000:+.1f}) mm; "
+            f"current URDF expects ({expected[0] * 1000:+.1f}, "
+            f"{expected[1] * 1000:+.1f}, {expected[2] * 1000:+.1f}) mm"
+        )
+        if max(abs(error[i]) for i in range(3)) > MODEL_FRAME_TOLERANCE:
+            model_mismatch = True
+    if model_mismatch:
+        report.append(
+            "ERROR: Isaac robot USD does not match the current re-zeroed URDF. "
+            "Re-export and re-import the URDF before tuning the gait."
+        )
+    else:
+        report.append("Robot neutral foot frames match the current URDF (within 5 mm)")
 
 # ---------------------------------------------------------------- 1. physics rate
 for prim in stage.Traverse():

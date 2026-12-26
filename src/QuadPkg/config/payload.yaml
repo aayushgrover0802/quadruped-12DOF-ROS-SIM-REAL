@@ -35,7 +35,7 @@ payload:
     size: [0.045, 0.140, 0.035]
 
   - name: jetson
-    enabled: true
+    enabled: false
     mass: 0.65                 # you said 600-700 g (board + carrier + heatsink/fan)
     xyz: [0.0, 0.0, 0.060]     # sitting above the battery, centred
     size: [0.080, 0.100, 0.035]

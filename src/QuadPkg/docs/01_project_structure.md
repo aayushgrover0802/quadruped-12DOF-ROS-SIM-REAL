@@ -36,8 +36,8 @@ quadruped_ws/                         ← the workspace (you run colcon build HE
         │   ├── QuadURDFcad4_0_cadzero.urdf    original SolidWorks export (CAD zero), kept as source
         │   └── meshes/*.STL
         ├── isaac/                    ← Isaac Sim files (NOT installed, opened from Isaac)
-        │   ├── scenes/NewQuad.usd             the scene you open
-        │   ├── robot_usd/QuadURDFcad4_0/      robot USD the scene references
+        │   ├── scenes/NewQuad_fixed.usd       current scene to open
+        │   ├── robot_usd/QuadURDFcad4_0/      imported robot USD referenced by the scene
         │   └── scripts/setup_isaac_scene.py   run once in Isaac's Script Editor
         ├── firmware/                 ← ESP32 code
         │   ├── README.md
@@ -58,8 +58,8 @@ quadruped_ws/                         ← the workspace (you run colcon build HE
 | Before | Now | Why |
 |---|---|---|
 | `QuadPkg/parser/*.urdf`, `parser/meshes/` | `urdf/` | The robot model isn't Python code; it was hiding inside the Python package |
-| `QuadPkg/parser/QuadURDFcad4_0/` (USD) | `isaac/robot_usd/QuadURDFcad4_0/` | Isaac files together. `NewQuad.usd`'s reference was updated to the new path and checked |
-| `QuadPkg/isaac_tools/scenes/NewQuad.usd` | `isaac/scenes/NewQuad.usd` | same |
+| `QuadPkg/parser/QuadURDFcad4_0/` (USD) | `isaac/robot_usd/QuadURDFcad4_0/` | Isaac files together; the current scene references the imported robot asset |
+| `QuadPkg/isaac_tools/scenes/NewQuad.usd` | `isaac/scenes/NewQuad_fixed.usd` | current scene retains the environment and references the updated robot |
 | `QuadPkg/isaac_tools/setup_isaac_scene.py` | `isaac/scripts/setup_isaac_scene.py` | only runs inside Isaac, not a ROS node |
 | `QuadPkg/test_fk.py`, `test_ik.py`, `verify_ik_sim.py`, `kinematics/fk.py`, `kinematics/ik.py`, `parser/parser.py`, `results/robot_descriptor.yaml` | `legacy/pinocchio_ik/` | Replaced by `leg_kinematics.py`; nothing used them; they needed Pinocchio |
 | `isaac_tools/verify_fk.py`, `scenes/quad4_test_setup.usd` | `legacy/isaac/` | Old; the test scene pointed at a folder that no longer exists |
