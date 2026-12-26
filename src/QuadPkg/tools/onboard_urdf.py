@@ -25,6 +25,46 @@ def parse_vec(attr, default=(0.0, 0.0, 0.0)):
     return np.array([float(v) for v in attr.split()], dtype=float)
 
 
+def find_mesh_dir(urdf_dir):
+    """Find a meshes/ (or *_meshes/) directory sitting next to the URDF."""
+    candidates = []
+    for entry in os.listdir(urdf_dir):
+        full = os.path.join(urdf_dir, entry)
+        if os.path.isdir(full) and (entry.lower() == "meshes" or entry.lower().endswith("_meshes")):
+            candidates.append(full)
+    if not candidates:
+        return None
+    # Prefer exact "meshes" if present, otherwise first "*_meshes"
+    for c in candidates:
+        if os.path.basename(c).lower() == "meshes":
+            return c
+    return candidates[0]
+
+
+def fix_mesh_paths(root, src_urdf):
+    """Rewrite <mesh filename="..."> to absolute paths inside the sibling meshes/ folder."""
+    urdf_dir = os.path.dirname(os.path.abspath(src_urdf))
+    mesh_dir = find_mesh_dir(urdf_dir)
+    if mesh_dir is None:
+        print(f"      [warn] No sibling meshes/ or *_meshes/ folder found in {urdf_dir}; leaving mesh paths as-is.")
+        return
+
+    updated = 0
+    for mesh_el in root.findall(".//mesh"):
+        fname = mesh_el.attrib.get("filename", "")
+        if not fname:
+            continue
+        basename = os.path.basename(fname)
+        candidate = os.path.join(mesh_dir, basename)
+        if os.path.exists(candidate):
+            mesh_el.attrib["filename"] = f"file://{os.path.abspath(candidate)}"
+            updated += 1
+        else:
+            print(f"      [warn] Mesh '{basename}' not found in {mesh_dir}; leaving '{fname}' unchanged.")
+
+    print(f"      Fixed {updated} mesh path(s) using {mesh_dir}")
+
+
 def find_leg_chains(root):
     """Find 4 revolute chains of length 3 branching from the torso."""
     joints_by_parent = defaultdict(list)
@@ -110,11 +150,14 @@ def normalize_urdf(src_urdf, tmp_urdf):
     tree = ET.parse(src_urdf)
     root = tree.getroot()
 
+    fix_mesh_paths(root, src_urdf)
+
     chains, _ = find_leg_chains(root)
     mapped = classify_corners(chains)
 
     role_names = ["HipRoll", "ThighP", "KneeP"]
     total_leg_len = 0.0
+    missing_feet = []
 
     for corner, (chain, foot_link) in mapped.items():
         # Rename joints and ensure safe limits for re-zeroing
@@ -139,12 +182,18 @@ def normalize_urdf(src_urdf, tmp_urdf):
             total_leg_len += np.linalg.norm(parse_vec(knee_origin.attrib.get("xyz")))
 
         knee_child = chain[2].find("child").attrib["link"]
+        has_foot_joint = False
         for jf in root.findall("joint"):
             if jf.attrib.get("type") == "fixed" and jf.find("parent").attrib["link"] == knee_child:
                 foot_origin = jf.find("origin")
                 if foot_origin is not None:
                     total_leg_len += np.linalg.norm(parse_vec(foot_origin.attrib.get("xyz")))
+                has_foot_joint = True
                 break
+
+        if not has_foot_joint:
+            missing_feet.append(f"{corner} (calf link: '{knee_child}')")
+            continue
 
         # Rename the foot link (and update any joint references to it)
         new_foot_name = f"{corner}_Foot"
@@ -159,6 +208,15 @@ def normalize_urdf(src_urdf, tmp_urdf):
                     p.attrib["link"] = new_foot_name
                 if c is not None and c.attrib.get("link") == foot_link:
                     c.attrib["link"] = new_foot_name
+
+    if missing_feet:
+        joined = ", ".join(missing_feet)
+        print(
+            f"\n[ERROR] Refusing to proceed: missing trailing fixed foot joint on leg(s): {joined}.\n"
+            f"        Each leg must end with a fixed joint from the calf link to a foot link with a non-zero origin offset.\n",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     # Average leg length across the 4 legs
     avg_leg_len = total_leg_len / 4.0
@@ -225,7 +283,7 @@ def main():
 
     tmp_urdf = a.dst_urdf + ".norm_tmp.urdf"
     try:
-        print(f"[1/3] Normalizing joint names and limits from {a.src} ...")
+        print(f"[1/3] Normalizing joint names, limits, and mesh paths from {a.src} ...")
         avg_leg_len = normalize_urdf(a.src, tmp_urdf)
         print(f"      Estimated straight-leg length: {avg_leg_len:.3f} m")
 

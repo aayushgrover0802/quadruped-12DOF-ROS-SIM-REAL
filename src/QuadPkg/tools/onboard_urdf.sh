@@ -7,9 +7,10 @@ if [ $# -lt 1 ]; then
 fi
 
 SRC_URDF="$(realpath "$1")"
+SRC_DIR="$(dirname "$SRC_URDF")"
 NAME="$(basename "$SRC_URDF" .urdf)"
 PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_URDF="$PKG_DIR/urdf/${NAME}_rezero.urdf"
+OUT_URDF="$SRC_DIR/${NAME}_rezero.urdf"
 OUT_YAML="$PKG_DIR/config/robots/${NAME}.yaml"
 
 mkdir -p "$PKG_DIR/config/robots"
