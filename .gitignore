@@ -4,3 +4,9 @@ log/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.thumbs/
+.asset_hash
