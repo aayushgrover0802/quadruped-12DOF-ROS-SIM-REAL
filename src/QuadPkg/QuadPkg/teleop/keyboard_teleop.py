@@ -9,6 +9,7 @@ controller is running on this laptop (simulation) or on the Jetson (real robot),
 as long as both machines share the same ROS_DOMAIN_ID on the same network.
 """
 import select
+import time
 import sys
 import termios
 import tty
@@ -40,6 +41,7 @@ class KeyboardTeleop(Node):
         self.mode_pub = self.create_publisher(String, "/quad/mode", 10)
         self.enable_pub = self.create_publisher(Bool, "/quad/enable", 10)   # real robot only
         self.vx = self.vy = self.wz = 0.0
+        self.last_key_time = time.monotonic()
         self.old_attr = termios.tcgetattr(sys.stdin)
         tty.setcbreak(sys.stdin.fileno())
         print(HELP)
@@ -55,6 +57,10 @@ class KeyboardTeleop(Node):
         lin = self.get_parameter("lin_step").value
         ang = self.get_parameter("ang_step").value
         key = self.read_key()
+        if key is not None:
+            self.last_key_time = time.monotonic()
+        elif time.monotonic() - self.last_key_time > 2.0:
+            self.vx = self.vy = self.wz = 0.0   # deadman: no key for 2 s -> stop
         if key == "t":
             self.mode_pub.publish(String(data="stand"))
             print("-> stand")
@@ -86,6 +92,9 @@ class KeyboardTeleop(Node):
         if key in ("w", "x", "a", "d", "q", "e", " "):
             print(f"cmd_vel  vx={self.vx:+.2f} m/s  vy={self.vy:+.2f} m/s  wz={self.wz:+.2f} rad/s")
 
+        self.vx = max(-0.15, min(0.15, self.vx))
+        self.vy = max(-0.15, min(0.15, self.vy))
+        self.wz = max(-0.5, min(0.5, self.wz))
         msg = Twist()
         msg.linear.x, msg.linear.y, msg.angular.z = self.vx, self.vy, self.wz
         self.cmd_pub.publish(msg)

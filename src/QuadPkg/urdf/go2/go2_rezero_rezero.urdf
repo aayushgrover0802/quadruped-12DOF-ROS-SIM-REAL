@@ -1,24 +1,24 @@
 <?xml version='1.0' encoding='utf-8'?>
 <robot name="go2_description">
-  <!-- RE-ZEROED by tools/rezero_urdf.py: all joints = 0 is now the STANDING pose
-       (body 0.277 m above the feet, feet shifted +0.0 mm in Y to sit
-       under the COM). Source: go2_rezero_rezero.urdf.norm_tmp.urdf.
-       Standing angles in the OLD (CAD) zero that became the new 0 [rad]:
-         FL_HipRoll   -0.000000
-         FL_ThighP    -0.009307
-         FL_KneeP     +0.018613
-         FR_HipRoll   -0.000000
-         FR_ThighP    -0.009307
-         FR_KneeP     +0.018613
-         BL_HipRoll   -0.000000
-         BL_ThighP    -0.009307
-         BL_KneeP     +0.018613
-         BR_HipRoll   -0.000000
-         BR_ThighP    -0.009307
-         BR_KneeP     +0.018613
-  -->
   
-  <link name="base_link">
+  <!--
+ RE-ZEROED by tools/rezero_urdf.py: all joints = 0 is now the STANDING pose
+ (body 0.277 m above the feet, feet shifted +0.0 mm in Y to sit
+ under the COM). Source: go2_rezero_rezero.urdf.norm_tmp.urdf.
+ Standing angles in the OLD (CAD) zero that became the new 0 [rad]:
+   FL_HipRoll   -0.000000
+   FL_ThighP    -0.009307
+   FL_KneeP     +0.018613
+   FR_HipRoll   -0.000000
+   FR_ThighP    -0.009307
+   FR_KneeP     +0.018613
+   BL_HipRoll   -0.000000
+   BL_ThighP    -0.009307
+   BL_KneeP     +0.018613
+   BR_HipRoll   -0.000000
+   BR_ThighP    -0.009307
+   BR_KneeP     +0.018613
+--><link name="base_link">
     <inertial>
       <origin xyz="-0.000000 0.021112 -0.005366" rpy="0 0 0" />
       <mass value="6.921" />
@@ -27,7 +27,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/base.dae" />
+        <mesh filename="go2_meshes/base.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -49,7 +49,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/hip.dae" />
+        <mesh filename="go2_meshes/hip.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -78,7 +78,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/thigh.dae" />
+        <mesh filename="go2_meshes/thigh.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -107,7 +107,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/calf.dae" />
+        <mesh filename="go2_meshes/calf.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -136,7 +136,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/foot.dae" />
+        <mesh filename="go2_meshes/foot.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -164,7 +164,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="3.1415 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/hip.dae" />
+        <mesh filename="go2_meshes/hip.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -193,7 +193,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/thigh_mirror.dae" />
+        <mesh filename="go2_meshes/thigh_mirror.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -222,7 +222,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/calf_mirror.dae" />
+        <mesh filename="go2_meshes/calf_mirror.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -251,7 +251,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/foot.dae" />
+        <mesh filename="go2_meshes/foot.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -279,7 +279,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 3.1415 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/hip.dae" />
+        <mesh filename="go2_meshes/hip.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -308,7 +308,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/thigh.dae" />
+        <mesh filename="go2_meshes/thigh.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -337,7 +337,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/calf.dae" />
+        <mesh filename="go2_meshes/calf.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -366,7 +366,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/foot.dae" />
+        <mesh filename="go2_meshes/foot.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -394,7 +394,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="3.1415 3.1415 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/hip.dae" />
+        <mesh filename="go2_meshes/hip.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -423,7 +423,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/thigh_mirror.dae" />
+        <mesh filename="go2_meshes/thigh_mirror.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -452,7 +452,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/calf_mirror.dae" />
+        <mesh filename="go2_meshes/calf_mirror.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />
@@ -481,7 +481,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 1.570796" />
       <geometry>
-        <mesh filename="file:///home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/QuadPkg/urdf/go2/go2_meshes/foot.dae" />
+        <mesh filename="go2_meshes/foot.dae" />
       </geometry>
       <material name="">
         <color rgba="1 1 1 1" />

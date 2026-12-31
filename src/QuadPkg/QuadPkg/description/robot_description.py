@@ -20,7 +20,7 @@ def default_paths():
     """(urdf, payload) inside the installed package share dir."""
     from ament_index_python.packages import get_package_share_directory
     share = get_package_share_directory("QuadPkg")
-    return (os.path.join(share, "urdf", "QuadURDFcad4_0.urdf"),
+    return (os.path.join(share, "urdf", "QuadURDFcad4_0", "QuadURDFcad4_0.urdf"),
             os.path.join(share, "config", "payload.yaml"))
 
 

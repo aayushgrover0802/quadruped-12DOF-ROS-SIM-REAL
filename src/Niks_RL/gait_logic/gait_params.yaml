@@ -19,4 +19,4 @@ gait_node:
     cmd_deadband: 0.005
 
     # This is the final standing-zero URDF.
-    urdf_path: "/home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/Niks_RL/urdf/Quad_with_payload.urdf"
+    urdf_path: "/home/nikunj/quadruped-12DOF-ROS-SIM-REAL/src/Niks_RL/urdf/Quad_with_payload_original_meshes.urdf"

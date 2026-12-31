@@ -21,7 +21,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "urdf_path",
-            default_value=os.path.join(share, "urdf", "go2_rezero.urdf"),
+            default_value=os.path.join(share, "urdf", "go2", "go2_rezero.urdf"),
             description="Path to the re-zeroed URDF",
         ),
         DeclareLaunchArgument(

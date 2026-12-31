@@ -58,7 +58,7 @@ class HardwareBridge(Node):
         super().__init__("hardware_bridge")
         share = get_package_share_directory("QuadPkg")
         decl = self.declare_parameter
-        decl("urdf_path", os.path.join(share, "urdf", "QuadURDFcad4_0.urdf"))
+        decl("urdf_path", os.path.join(share, "urdf", "holy", "holy_rezero.urdf"))
         decl("port", "/dev/ttyUSB0")
         decl("baud", 921600)
         decl("feedback_hz", 50)
@@ -121,6 +121,7 @@ class HardwareBridge(Node):
 
         # ---------- state ----------
         self.target = None        # latest /joint_command (rad, joint_order)
+        self.target_time = 0.0    # time.monotonic() of latest valid command
         self.sent = None          # last value actually sent (rad)
         self.measured = None      # latest feedback (rad)
         self.last_state_count = 0
@@ -151,20 +152,28 @@ class HardwareBridge(Node):
         self.create_timer(1.0, self.health)
 
         if P("auto_enable"):
-            self.create_timer(1.0, self._auto_enable_once)
+            self._auto_timer = self.create_timer(1.0, self._auto_enable_once)
         self.get_logger().info("hardware_bridge ready. Motors are OFF until:  "
                                "ros2 topic pub --once /quad/enable std_msgs/msg/Bool \"{data: true}\"  "
                                "(or press M in teleop)")
 
     def _auto_enable_once(self):
-        if not self.enabled and self.measured is not None:
+        if self.measured is None:
+            return
+        self._auto_timer.cancel()   # one-shot: never re-enable after a manual disable
+        if not self.enabled:
             self.on_enable(Bool(data=True))
 
     # ---------------- callbacks ----------------
     def on_command(self, msg):
         lookup = dict(zip(msg.name, msg.position))
         if all(j in lookup for j in self.order):
-            self.target = np.array([lookup[j] for j in self.order])
+            target = np.array([lookup[j] for j in self.order], dtype=float)
+            if not np.all(np.isfinite(target)):
+                self.get_logger().warn("ignoring non-finite joint command", throttle_duration_sec=5.0)
+                return
+            self.target = target
+            self.target_time = time.monotonic()
 
     def on_enable(self, msg):
         want = bool(msg.data)
@@ -176,6 +185,9 @@ class HardwareBridge(Node):
                 return
             if self.measured is None:
                 self.get_logger().error("refusing to enable: no feedback from the ESP32 yet")
+                return
+            if not self.link.state_time or time.monotonic() - self.link.state_time > 0.5:
+                self.get_logger().error("refusing to enable: ESP32 feedback is stale")
                 return
             if not self.link.torque(True):
                 self.get_logger().error("ESP32 did not confirm torque ON")
@@ -220,6 +232,8 @@ class HardwareBridge(Node):
         since = (self.get_clock().now() - self.enabled_at).nanoseconds * 1e-9
         vmax = self.P("enable_velocity") if since < self.P("enable_ramp_time") else self.P("max_velocity")
         goal = np.clip(self.target, self.lower, self.upper)
+        if time.monotonic() - self.target_time > 0.5:
+            goal = self.sent.copy()   # command stream stopped: hold pose, do not chase stale target
         want = goal - self.sent
         step = np.clip(want, -vmax * self.dt, vmax * self.dt)
         self.sent = self.sent + step

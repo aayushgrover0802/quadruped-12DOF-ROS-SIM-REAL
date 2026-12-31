@@ -10,7 +10,7 @@ from QuadPkg.debug import check_robot  # noqa: E402
 from QuadPkg.debug.monitor_table import ORDER, _status_dict, build_table  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-URDF = os.path.join(ROOT, "urdf", "QuadURDFcad4_0.urdf")
+URDF = os.path.join(ROOT, "urdf", "QuadURDFcad4_0", "QuadURDFcad4_0.urdf")
 PAYLOAD = os.path.join(ROOT, "config", "payload.yaml")
 PARAMS = os.path.join(ROOT, "config", "quad_params.yaml")
 

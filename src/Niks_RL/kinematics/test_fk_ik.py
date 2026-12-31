@@ -8,7 +8,7 @@ from kinematics import LEGS, URDFKinematics
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-URDF = os.path.abspath(os.path.join(HERE, "../urdf/Quad_with_payload.urdf"))
+URDF = os.path.abspath(os.path.join(HERE, "../urdf/Quad_with_payload_original_meshes.urdf"))
 
 
 def test_case(robot, leg, original_angles):

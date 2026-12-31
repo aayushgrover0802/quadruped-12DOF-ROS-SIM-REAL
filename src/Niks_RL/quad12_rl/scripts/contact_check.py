@@ -60,6 +60,9 @@ env.reset()
 u = env.unwrapped
 robot, sensor = u.scene["robot"], u.scene["contact_forces"]
 zeros = torch.zeros(1, u.action_manager.total_action_dim, device=u.device)
+# Hold the requested knee angle: q_knee = 0.534*theta_srv - 0.99*q_thigh, q_thigh=0,
+# theta_srv = action*0.18  ->  action = q_knee / 0.534 / 0.18 (knee-servo indices 8-11)
+zeros[0, 8:12] = knee_angle_rad / 0.534 / 0.18
 sensor_body_ids = {name: i for i, name in enumerate(sensor.body_names)}
 robot_body_ids = {name: i for i, name in enumerate(robot.body_names)}
 joint_ids = {name: i for i, name in enumerate(robot.joint_names)}

@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from QuadPkg.gait.controller import GaitController, GaitParams  # noqa: E402
 from QuadPkg.kinematics.leg_kinematics import QuadKinematics  # noqa: E402
 
-URDF = os.path.join(os.path.dirname(__file__), "..", "urdf", "QuadURDFcad4_0.urdf")
+URDF = os.path.join(os.path.dirname(__file__), "..", "urdf", "QuadURDFcad4_0", "QuadURDFcad4_0.urdf")
 
 
 @pytest.fixture(scope="module")

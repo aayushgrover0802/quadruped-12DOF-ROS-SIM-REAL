@@ -252,6 +252,7 @@ static void setTorque(uint16_t mask, uint8_t value) {
   count = 0;
   for (int i = 0; i < nServos; i++) {
     if (!(mask & (1u << i))) continue;
+    if (value && !servos[i].online) continue;  // never torque-enable a servo we cannot see
     ids[count] = servos[i].id;
     data[count] = value;
     servos[i].torque = value != 0;

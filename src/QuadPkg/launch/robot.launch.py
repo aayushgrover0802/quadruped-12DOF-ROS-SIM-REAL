@@ -28,7 +28,7 @@ def _nodes(context):
     if LaunchConfiguration("auto_enable").perform(context).lower() == "true":
         overrides["auto_enable"] = True
     payload = LaunchConfiguration("payload_file").perform(context)
-    controller_params = [os.path.join(share, "config", "quad_params.yaml"), {"use_sim_time": False}]
+    controller_params = [os.path.join(share, "config", "robots", "holy.yaml"), {"use_sim_time": False}]
     if payload:
         controller_params.append({"payload_file": payload})
     return [

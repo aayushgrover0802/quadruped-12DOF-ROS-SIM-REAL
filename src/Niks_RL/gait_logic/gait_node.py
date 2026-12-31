@@ -37,7 +37,7 @@ class TrotNode(Node):
     def __init__(self):
         super().__init__("gait_node")
 
-        default_urdf = os.path.join(WORKSPACE_ROOT, "urdf", "Quad_with_payload.urdf")
+        default_urdf = os.path.join(WORKSPACE_ROOT, "urdf", "Quad_with_payload_original_meshes.urdf")
         self.declare_parameter("urdf_path", default_urdf)
         self.declare_parameter("rate_hz", 50.0)
         self.declare_parameter("gait_period", 1.0)

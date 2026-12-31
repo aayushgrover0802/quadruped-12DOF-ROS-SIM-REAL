@@ -208,8 +208,8 @@ class RewardsCfg:
     )
     base_angular_velocity = RewTerm(
         func=spot_mdp.base_angular_velocity_reward,
-        weight=2.0,
-        params={"std": 0.15, "asset_cfg": SceneEntityCfg("robot")},
+        weight=1.0,
+        params={"std": 0.3, "asset_cfg": SceneEntityCfg("robot")},
     )
     base_linear_velocity = RewTerm(
         func=spot_mdp.base_linear_velocity_reward,
@@ -218,8 +218,8 @@ class RewardsCfg:
     )
     root_height = RewTerm(
         func=quad12_mdp.root_height_tracking_reward,
-        weight=3.0,
-        params={"target_height": 0.157, "height_std": 0.01, "asset_cfg": SceneEntityCfg("robot")},
+        weight=2.0,
+        params={"target_height": 0.155, "height_std": 0.015, "asset_cfg": SceneEntityCfg("robot")},
     )
     foot_clearance = RewTerm(
         func=swing_foot_clearance_reward,
@@ -244,14 +244,14 @@ class RewardsCfg:
             "sensor_cfg": SceneEntityCfg("contact_forces"),
         },
     )
-    action_smoothness = RewTerm(func=spot_mdp.action_smoothness_penalty, weight=-1.0)
+    action_smoothness = RewTerm(func=spot_mdp.action_smoothness_penalty, weight=-1.25)
     air_time_variance = RewTerm(
         func=spot_mdp.air_time_variance_penalty,
-        weight=-1.5,
+        weight=-1.0,
         params={"sensor_cfg": SceneEntityCfg("contact_forces", body_names=".*_Knee")},
     )
     base_motion = RewTerm(
-        func=spot_mdp.base_motion_penalty, weight=-6.0, params={"asset_cfg": SceneEntityCfg("robot")}
+        func=spot_mdp.base_motion_penalty, weight=-4.0, params={"asset_cfg": SceneEntityCfg("robot")}
     )
     base_orientation = RewTerm(
         func=spot_mdp.base_orientation_penalty, weight=-3.0, params={"asset_cfg": SceneEntityCfg("robot")}

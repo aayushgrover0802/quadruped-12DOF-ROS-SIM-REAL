@@ -1,8 +1,18 @@
 from glob import glob
+import os
 
 from setuptools import find_packages, setup
 
 package_name = 'QuadPkg'
+
+
+def tree(src, dst):
+    out = []
+    for root, _dirs, files in os.walk(src):
+        rel = os.path.relpath(root, src)
+        dest = os.path.join(dst, rel) if rel != '.' else dst
+        out.append((dest, [os.path.join(root, f) for f in files]))
+    return out
 
 setup(
     name=package_name,
@@ -11,17 +21,16 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        # robot model (joint 0 = standing) + its meshes  ->  share/QuadPkg/urdf/
-        ('share/' + package_name + '/urdf', glob('urdf/*.urdf')),
-        ('share/' + package_name + '/urdf/meshes', glob('urdf/meshes/*')),
-        # start-up recipes and parameter files
+        # robot models + meshes, preserving urdf/<robot>/ layout
+        *tree('urdf', 'share/' + package_name + '/urdf'),
+        # start-up recipes and parameter files (incl. config/robots/)
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
-        ('share/' + package_name + '/config', glob('config/*.yaml')),
+        *tree('config', 'share/' + package_name + '/config'),
         # documentation (handy on the Jetson: ~/quadruped_ws/install/QuadPkg/share/QuadPkg/docs)
         ('share/' + package_name + '/docs', glob('docs/*.md')),
     ],
     install_requires=['setuptools'],
-    zip_safe=True,
+    zip_safe=False,
     maintainer='nikunj',
     maintainer_email='183414930+iota-nik@users.noreply.github.com',
     description='Quadruped trot controller for Isaac Sim and the real robot (Jetson + ESP32 servo relay)',

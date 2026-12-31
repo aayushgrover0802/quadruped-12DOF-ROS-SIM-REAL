@@ -33,7 +33,7 @@ from QuadPkg.description.robot_description import load_robot_xml  # noqa: E402
 from QuadPkg.gait.controller import GaitController, GaitParams  # noqa: E402
 from QuadPkg.kinematics.leg_kinematics import QuadKinematics  # noqa: E402
 
-URDF = os.path.join(PKG_ROOT, "urdf", "QuadURDFcad4_0.urdf")
+URDF = os.path.join(PKG_ROOT, "urdf", "QuadURDFcad4_0", "QuadURDFcad4_0.urdf")
 PAYLOAD = os.path.join(PKG_ROOT, "config", "payload.yaml")
 
 

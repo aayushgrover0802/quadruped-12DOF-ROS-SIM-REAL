@@ -69,7 +69,7 @@ class Tool:
         print(f"ESP32 firmware v{hello[1]}")
 
     def configure(self):
-        online = self.link.configure(self.map.ids, 50, 0, 0)   # watchdog off while tooling
+        online = self.link.configure(self.map.ids, 50, 500, 0)   # watchdog 500 ms, same as bridge
         if online is None:
             sys.exit("ESP32 did not acknowledge CONFIG")
         bad = [f"{j}(id {i})" for j, i, ok in zip(self.map.order, self.map.ids, online) if not ok]
@@ -224,7 +224,9 @@ class Tool:
                   "check voltage, compare with the same joint on another leg.")
 
     def cmd_calib(self, a):
-        self.configure()
+        online = self.configure()
+        if not all(online):
+            sys.exit("refusing calib: not all servos online")
         print("Hold the robot in the STANDING pose (all joints 0, like in Isaac at start).")
         print("Tip: run `servo_tool limp` first, pose the legs by hand, then run calib.")
         input("Press ENTER when the robot is in the standing pose... ")
@@ -253,9 +255,9 @@ class Tool:
             # Try installed share or local package path
             try:
                 from ament_index_python.packages import get_package_share_directory
-                cand = os.path.join(get_package_share_directory("QuadPkg"), "urdf", "QuadURDFcad4_0.urdf")
+                cand = os.path.join(get_package_share_directory("QuadPkg"), "urdf", "QuadURDFcad4_0", "QuadURDFcad4_0.urdf")
             except Exception:
-                cand = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "urdf", "QuadURDFcad4_0.urdf"))
+                cand = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "urdf", "QuadURDFcad4_0", "QuadURDFcad4_0.urdf"))
             urdf_path = cand if os.path.exists(cand) else urdf_path
 
         if not urdf_path or not os.path.exists(urdf_path):

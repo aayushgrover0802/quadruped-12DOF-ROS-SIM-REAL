@@ -14,7 +14,7 @@ from foot_trajectory import cycloid_offset_with_duty  # noqa: E402
 from phase_generator import TrotPhaseGenerator  # noqa: E402
 
 
-URDF = os.path.join(ROOT, "urdf", "Quad_with_payload.urdf")
+URDF = os.path.join(ROOT, "urdf", "Quad_with_payload_original_meshes.urdf")
 
 robot = URDFKinematics(URDF)
 phase_generator = TrotPhaseGenerator(period=1.0, duty_factor=0.65)

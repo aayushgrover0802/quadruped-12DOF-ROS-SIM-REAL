@@ -25,7 +25,7 @@ from QuadPkg.hardware.servo_map import DEFAULT_IDS, DEFAULT_ORDER, ServoMap  # n
 from QuadPkg.kinematics.leg_kinematics import QuadKinematics  # noqa: E402
 
 PARSER = os.path.join(ROOT, "urdf")
-URDF = os.path.join(PARSER, "QuadURDFcad4_0.urdf")
+URDF = os.path.join(PARSER, "QuadURDFcad4_0", "QuadURDFcad4_0.urdf")
 URDF_CAD = os.path.join(PARSER, "QuadURDFcad4_0_cadzero.urdf")
 PAYLOAD = os.path.join(ROOT, "config", "payload.yaml")
 

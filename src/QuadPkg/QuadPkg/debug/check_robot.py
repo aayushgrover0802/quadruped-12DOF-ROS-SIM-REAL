@@ -45,7 +45,7 @@ def _defaults():
         share = get_package_share_directory("QuadPkg")
     except Exception:                                   # running from the source tree
         share = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
-    return (os.path.join(share, "urdf", "go2_quadpkg.urdf"),
+    return (os.path.join(share, "urdf", "holy", "holy_rezero.urdf"),
             os.path.join(share, "config", "payload.yaml"),
             os.path.join(share, "config", "quad_params.yaml"))
 

@@ -86,7 +86,7 @@ def find_mesh_dir(urdf_dir):
 
 
 def fix_mesh_paths(root, src_urdf):
-    """Rewrite <mesh filename="..."> to absolute paths inside the sibling meshes/ folder."""
+    """Rewrite <mesh filename="..."> to paths relative to the URDF (portable)."""
     urdf_dir = os.path.dirname(os.path.abspath(src_urdf))
     mesh_dir = find_mesh_dir(urdf_dir)
     if mesh_dir is None:
@@ -101,7 +101,7 @@ def fix_mesh_paths(root, src_urdf):
         basename = os.path.basename(fname)
         candidate = os.path.join(mesh_dir, basename)
         if os.path.exists(candidate):
-            mesh_el.attrib["filename"] = f"file://{os.path.abspath(candidate)}"
+            mesh_el.attrib["filename"] = os.path.relpath(candidate, urdf_dir)
             updated += 1
         else:
             print(f"      [warn] Mesh '{basename}' not found in {mesh_dir}; leaving '{fname}' unchanged.")
